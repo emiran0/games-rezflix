@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #060609;
+  --foreground: #ededf1;
+}
+
+@layer base {
+  body {
+    @apply bg-ink-950 text-sand-100 antialiased;
+  }
+
+  ::selection {
+    @apply bg-accent-500/30 text-white;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-ink-700 bg-ink-900;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium
+      transition-colors duration-150 ease-out focus:outline-none focus-visible:ring-2
+      focus-visible:ring-accent-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-accent-500 text-white hover:bg-accent-400 active:bg-accent-600;
+  }
+
+  .btn-ghost {
+    @apply btn border border-ink-700 bg-transparent text-sand-200 hover:bg-ink-800 hover:text-sand-50;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-ink-700 bg-ink-850 px-4 py-2.5 text-sand-50
+      placeholder:text-sand-500 transition-colors focus:border-accent-500 focus:outline-none
+      focus:ring-1 focus:ring-accent-500/40;
+  }
+}
+
+/* Respect reduced-motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

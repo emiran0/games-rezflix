@@ -1,0 +1,98 @@
+// Prisma schema for Rezflix.
+// Local dev uses SQLite (zero external services). To move to Postgres in
+// production, change `provider` to "postgresql" and `DATABASE_URL`; the model
+// shapes are portable because JSON-ish fields are stored as serialized strings.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+
+  attempts PuzzleAttempt[]
+}
+
+// A movie cached from TMDb. `id` is the TMDb movie id.
+model Movie {
+  id              Int      @id // tmdb id
+  title           String
+  releaseDate     String? // ISO date string (YYYY-MM-DD)
+  releaseYear     Int?
+  revenue         Int? // USD; null/0 means unknown
+  originCountry   String? // ISO 3166-1 (e.g. "US")
+  posterPath      String?
+  popularity      Float    @default(0)
+  // Serialized JSON strings (portable across SQLite/Postgres):
+  director        String? // { id, name }
+  cast            String   @default("[]") // [{ id, name, order }]
+  genres          String   @default("[]") // [{ id, name }]
+  eligibleForDaily Boolean @default(false)
+  createdAt       DateTime @default(now())
+
+  dailyPuzzles DailyPuzzle[]
+
+  @@index([title])
+  @@index([eligibleForDaily])
+}
+
+model Game {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  poolFilter  String   @default("{}") // serialized JSON describing eligible-movie criteria
+  maxGuesses  Int      @default(6) // per-game guess limit (harder games can allow more)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  dailyPuzzles DailyPuzzle[]
+  attempts     PuzzleAttempt[]
+}
+
+model DailyPuzzle {
+  id      String @id @default(cuid())
+  gameId  String
+  date    String // YYYY-MM-DD (UTC)
+  movieId Int
+
+  game     Game            @relation(fields: [gameId], references: [id])
+  movie    Movie           @relation(fields: [movieId], references: [id])
+  attempts PuzzleAttempt[]
+
+  @@unique([gameId, date])
+  @@index([date])
+}
+
+model PuzzleAttempt {
+  id            String    @id @default(cuid())
+  userId        String
+  gameId        String
+  dailyPuzzleId String
+  guesses       String    @default("[]") // serialized JSON: ordered array of movie ids
+  guessCount    Int       @default(0)
+  solved        Boolean   @default(false)
+  finished      Boolean   @default(false)
+  score         Int       @default(0)
+  completedAt   DateTime?
+  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime  @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game        Game        @relation(fields: [gameId], references: [id])
+  dailyPuzzle DailyPuzzle @relation(fields: [dailyPuzzleId], references: [id])
+
+  @@unique([userId, dailyPuzzleId])
+  @@index([gameId, completedAt])
+  @@index([userId, gameId, completedAt])
+}
